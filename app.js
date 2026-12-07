@@ -73,7 +73,6 @@
   }
 
   async function loadHistory(reset = false) {
-    if (state.busy) return;
     const box = $("#messages");
     const keepTop = reset ? 0 : box.scrollTop;
     try {
@@ -158,7 +157,9 @@
       await waitJob(started.job_id, typing, box, target, targetName);
     } catch (e) {
       typing.remove();
-      box.appendChild(bubble("Ошибка: " + e.message, "", false));
+      if (String(state.current) === String(target)) {
+        box.appendChild(bubble("Ошибка: " + e.message, "", false));
+      }
     } finally {
       state.busy = false;
     }
@@ -230,7 +231,10 @@
 
     async function upload() {
       const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-      if (!blob.size) return;
+      if (!blob.size) {
+        $("#hint").textContent = "Запись пустая";
+        return;
+      }
       $("#hint").textContent = "Распознаю на C1…";
       try {
         const form = new FormData();
