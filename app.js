@@ -12,7 +12,7 @@
   async function api(path, options = {}) {
     const opts = Object.assign({ method: "GET", headers: {} }, options);
     opts.headers["X-Telegram-Init-Data"] = initData();
-    if (opts.body && typeof opts.body !== "string") {
+    if (opts.body && typeof opts.body !== "string" && !(opts.body instanceof FormData)) {
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(opts.body);
     }
@@ -214,49 +214,59 @@
 
   function setupMic() {
     const mic = $("#mic");
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) {
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
       mic.disabled = true;
-      mic.title = "Распознавание речи не поддерживается";
+      mic.title = "Запись не поддерживается";
       return;
     }
     let recording = false;
-    const rec = new Recognition();
-    rec.lang = "ru-RU";
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.onresult = (event) => {
-      let text = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        text += event.results[i][0].transcript;
-      }
-      $("#input").value = text.trim();
-    };
-    rec.onend = () => {
-      recording = false;
-      mic.classList.remove("recording");
-      mic.textContent = "🎙";
-    };
-    rec.onerror = (event) => {
-      if (event.error !== "no-speech" && event.error !== "aborted") {
-        $("#who").textContent = "Микрофон: " + event.error;
-      }
-    };
-    mic.onclick = () => {
-      if (recording) {
-        rec.stop();
-        return;
-      }
+    let rec = null;
+    let stream = null;
+    let chunks = [];
+
+    async function upload() {
+      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+      if (!blob.size) return;
+      $("#who").textContent = "Распознаю на C1…";
       try {
-        rec.start();
-        recording = true;
-        mic.classList.add("recording");
-        mic.textContent = "⏹";
-      } catch (_) {
+        const form = new FormData();
+        form.append("audio", blob, "voice.webm");
+        const result = await api("/api/transcribe", { method: "POST", body: form });
+        $("#input").value = (result.text || "").trim();
+        $("#who").textContent = "";
+      } catch (e) {
+        $("#who").textContent = "Ошибка распознавания: " + e.message;
+      }
+    }
+
+    mic.onclick = async () => {
+      if (recording) {
         recording = false;
         mic.classList.remove("recording");
         mic.textContent = "🎙";
+        if (rec && rec.state !== "inactive") rec.stop();
+        return;
       }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        $("#who").textContent = "Нет доступа к микрофону";
+        return;
+      }
+      chunks = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = (event) => {
+        if (event.data && event.data.size) chunks.push(event.data);
+      };
+      rec.onstop = () => {
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+        upload();
+      };
+      rec.start();
+      recording = true;
+      mic.classList.add("recording");
+      mic.textContent = "⏹";
+      $("#who").textContent = "Запись…";
     };
   }
 
