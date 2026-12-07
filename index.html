@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Персонажи</title>
+<link rel="stylesheet" href="styles.css">
+<script src="telegram-web-app.js"></script>
+<script>document.write('<script src="config.js?v=' + Date.now() + '"><\/script>');</script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="orb">✦</span><span>Персонажи</span></div>
+    <div class="who" id="who">...</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="chat">💬 Чаты</button>
+    <button class="tab" data-view="tasks">📋 Задания</button>
+    <button class="tab" data-view="settings">⚙️</button>
+  </nav>
+
+  <main>
+    <section id="view-chat" class="view active">
+      <aside class="people" id="people"></aside>
+      <div class="chat">
+        <div class="chat-head"><span id="chat-title">Общий чат</span><span class="dot" id="status"></span></div>
+        <div class="messages" id="messages"></div>
+        <form class="composer" id="composer">
+          <input id="input" autocomplete="off" placeholder="Написать…" maxlength="4000">
+          <button type="submit" aria-label="Отправить">➤</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-tasks" class="view">
+      <div id="tasks-list" class="cards"></div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="panel">
+        <h3>Новый персонаж</h3>
+        <p>Введи имя — бот создаст топик, и персонаж появится в списке.</p>
+        <form id="add-form" class="addrow">
+          <input id="new-name" placeholder="Например, Художник" maxlength="60">
+          <button type="submit">Добавить</button>
+        </form>
+        <div id="add-result" class="hint"></div>
+      </div>
+      <div class="panel">
+        <h3>Как это работает</h3>
+        <p>Каждый персонаж — отдельный бот в своём топике. Общий чат отправляет сообщение всем сразу.</p>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
