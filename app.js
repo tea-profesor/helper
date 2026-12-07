@@ -141,7 +141,6 @@
   async function send(text) {
     if (state.busy || !text.trim()) return;
     state.busy = true;
-    $("#status").classList.add("busy");
     const box = $("#messages");
     box.appendChild(bubble(text, "", true));
     const typing = document.createElement("div");
@@ -156,7 +155,6 @@
       box.appendChild(bubble("Ошибка: " + e.message, "", false));
     } finally {
       state.busy = false;
-      $("#status").classList.remove("busy");
     }
   }
 
