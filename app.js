@@ -49,11 +49,6 @@
     return div;
   }
 
-  function scroll() {
-    const box = $("#messages");
-    box.scrollTop = box.scrollHeight;
-  }
-
   function renderPeople() {
     const box = $("#people");
     box.innerHTML = "";
@@ -77,9 +72,10 @@
     }
   }
 
-  async function loadHistory() {
+  async function loadHistory(reset = false) {
     if (state.busy) return;
     const box = $("#messages");
+    const keepTop = reset ? 0 : box.scrollTop;
     try {
       if (state.current === "all") {
         const data = await api("/api/chat?thread_id=all");
@@ -98,7 +94,7 @@
         for (const m of data.messages || []) box.appendChild(bubble(m.text, "", m.role === "user"));
         if (!(data.messages || []).length) box.innerHTML = '<div class="empty">Начни разговор с персонажем.</div>';
       }
-      scroll();
+      box.scrollTop = keepTop;
     } catch (e) {
       box.innerHTML = '<div class="empty">Не удалось загрузить историю: ' + e.message + "</div>";
     }
@@ -109,7 +105,7 @@
     state.currentName = name;
     $("#chat-title").textContent = name;
     renderPeople();
-    loadHistory();
+    loadHistory(true);
     showView("chat");
   }
 
@@ -126,12 +122,10 @@
     $("#status").classList.add("busy");
     const box = $("#messages");
     box.appendChild(bubble(text, "", true));
-    scroll();
     const typing = document.createElement("div");
     typing.className = "typing";
     typing.textContent = "персонаж думает…";
     box.appendChild(typing);
-    scroll();
     try {
       const data = await api("/api/chat", { method: "POST", body: { thread_id: state.current, text } });
       typing.remove();
@@ -140,11 +134,9 @@
       } else {
         box.appendChild(bubble(data.text, state.current === "all" ? "" : state.currentName, false));
       }
-      scroll();
     } catch (e) {
       typing.remove();
       box.appendChild(bubble("Ошибка: " + e.message, "", false));
-      scroll();
     } finally {
       state.busy = false;
       $("#status").classList.remove("busy");
