@@ -212,7 +212,56 @@
     }
   }
 
+  function setupMic() {
+    const mic = $("#mic");
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      mic.disabled = true;
+      mic.title = "Распознавание речи не поддерживается";
+      return;
+    }
+    let recording = false;
+    const rec = new Recognition();
+    rec.lang = "ru-RU";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onresult = (event) => {
+      let text = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        text += event.results[i][0].transcript;
+      }
+      $("#input").value = text.trim();
+    };
+    rec.onend = () => {
+      recording = false;
+      mic.classList.remove("recording");
+      mic.textContent = "🎙";
+    };
+    rec.onerror = (event) => {
+      if (event.error !== "no-speech" && event.error !== "aborted") {
+        $("#who").textContent = "Микрофон: " + event.error;
+      }
+    };
+    mic.onclick = () => {
+      if (recording) {
+        rec.stop();
+        return;
+      }
+      try {
+        rec.start();
+        recording = true;
+        mic.classList.add("recording");
+        mic.textContent = "⏹";
+      } catch (_) {
+        recording = false;
+        mic.classList.remove("recording");
+        mic.textContent = "🎙";
+      }
+    };
+  }
+
   async function boot() {
+    setupMic();
     if (TG) {
       TG.ready();
       TG.expand();
