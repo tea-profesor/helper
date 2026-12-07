@@ -52,6 +52,7 @@ main{flex:1;min-height:0;padding:0 12px 12px}
 .typing{align-self:flex-start;color:var(--muted);font-size:12px;padding:4px 8px}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:#101525}
+.chat #hint{margin:0;padding:0 14px 6px;min-height:0}
 .composer input,.addrow input{flex:1;min-width:0;background:#0d1120;border:1px solid var(--line);
  border-radius:12px;padding:12px 14px;color:var(--text);font-size:14px;outline:none}
 .composer input:focus,.addrow input:focus{border-color:var(--accent)}
