@@ -116,13 +116,14 @@
     if (view === "tasks") loadTasks();
   }
 
-  async function waitJob(jobId, typing, box) {
+  async function waitJob(jobId, typing, box, target, targetName) {
     const deadline = Date.now() + 15 * 60 * 1000;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2000));
       const job = await api("/api/job?id=" + encodeURIComponent(jobId));
       if (job.status === "running") continue;
       typing.remove();
+      if (String(state.current) !== String(target)) return;
       if (job.status === "error") {
         box.appendChild(bubble("Ошибка: " + (job.error || "неизвестная"), "", false));
         return;
@@ -130,17 +131,22 @@
       if (job.answers) {
         for (const a of job.answers) box.appendChild(bubble(a.text, a.name, false));
       } else {
-        box.appendChild(bubble(job.text || "", state.current === "all" ? "" : state.currentName, false));
+        box.appendChild(bubble(job.text || "(пустой ответ)", target === "all" ? "" : targetName, false));
       }
       return;
     }
     typing.remove();
-    box.appendChild(bubble("Время ожидания истекло — попробуй ещё раз.", "", false));
+    if (String(state.current) === String(target)) {
+      box.appendChild(bubble("Время ожидания истекло — попробуй ещё раз.", "", false));
+    }
   }
 
   async function send(text) {
     if (state.busy || !text.trim()) return;
     state.busy = true;
+    $("#hint").textContent = "";
+    const target = state.current;
+    const targetName = state.currentName;
     const box = $("#messages");
     box.appendChild(bubble(text, "", true));
     const typing = document.createElement("div");
@@ -148,8 +154,8 @@
     typing.textContent = "персонаж думает…";
     box.appendChild(typing);
     try {
-      const started = await api("/api/chat", { method: "POST", body: { thread_id: state.current, text } });
-      await waitJob(started.job_id, typing, box);
+      const started = await api("/api/chat", { method: "POST", body: { thread_id: target, text } });
+      await waitJob(started.job_id, typing, box, target, targetName);
     } catch (e) {
       typing.remove();
       box.appendChild(bubble("Ошибка: " + e.message, "", false));
@@ -225,15 +231,16 @@
     async function upload() {
       const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
       if (!blob.size) return;
-      $("#who").textContent = "Распознаю на C1…";
+      $("#hint").textContent = "Распознаю на C1…";
       try {
         const form = new FormData();
         form.append("audio", blob, "voice.webm");
         const result = await api("/api/transcribe", { method: "POST", body: form });
-        $("#input").value = (result.text || "").trim();
-        $("#who").textContent = "";
+        const text = (result.text || "").trim();
+        $("#input").value = text;
+        $("#hint").textContent = text ? "" : "Не разобрал речь, попробуй ещё раз";
       } catch (e) {
-        $("#who").textContent = "Ошибка распознавания: " + e.message;
+        $("#hint").textContent = "Ошибка распознавания: " + e.message;
       }
     }
 
@@ -248,11 +255,17 @@
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
-        $("#who").textContent = "Нет доступа к микрофону";
+        $("#hint").textContent = "Нет доступа к микрофону";
         return;
       }
       chunks = [];
-      rec = new MediaRecorder(stream);
+      try {
+        rec = new MediaRecorder(stream);
+      } catch (e) {
+        stream.getTracks().forEach((t) => t.stop());
+        $("#hint").textContent = "Запись не поддерживается";
+        return;
+      }
       rec.ondataavailable = (event) => {
         if (event.data && event.data.size) chunks.push(event.data);
       };
@@ -264,7 +277,7 @@
       recording = true;
       mic.classList.add("recording");
       mic.textContent = "⏹";
-      $("#who").textContent = "Запись…";
+      $("#hint").textContent = "Запись…";
     };
   }
 
