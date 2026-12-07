@@ -40,7 +40,7 @@ main{flex:1;min-height:0;padding:0 12px 12px}
 .chat-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
  border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
-.dot.busy{background:#ffb454;box-shadow:0 0 10px #ffb454}
+.dot.busy{background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 1s infinite}
 .messages{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;
  white-space:pre-wrap;word-break:break-word;animation:pop .18s ease-out}
