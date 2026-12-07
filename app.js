@@ -116,6 +116,28 @@
     if (view === "tasks") loadTasks();
   }
 
+  async function waitJob(jobId, typing, box) {
+    const deadline = Date.now() + 15 * 60 * 1000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const job = await api("/api/job?id=" + encodeURIComponent(jobId));
+      if (job.status === "running") continue;
+      typing.remove();
+      if (job.status === "error") {
+        box.appendChild(bubble("Ошибка: " + (job.error || "неизвестная"), "", false));
+        return;
+      }
+      if (job.answers) {
+        for (const a of job.answers) box.appendChild(bubble(a.text, a.name, false));
+      } else {
+        box.appendChild(bubble(job.text || "", state.current === "all" ? "" : state.currentName, false));
+      }
+      return;
+    }
+    typing.remove();
+    box.appendChild(bubble("Время ожидания истекло — попробуй ещё раз.", "", false));
+  }
+
   async function send(text) {
     if (state.busy || !text.trim()) return;
     state.busy = true;
@@ -127,13 +149,8 @@
     typing.textContent = "персонаж думает…";
     box.appendChild(typing);
     try {
-      const data = await api("/api/chat", { method: "POST", body: { thread_id: state.current, text } });
-      typing.remove();
-      if (data.answers) {
-        for (const a of data.answers) box.appendChild(bubble(a.text, a.name, false));
-      } else {
-        box.appendChild(bubble(data.text, state.current === "all" ? "" : state.currentName, false));
-      }
+      const started = await api("/api/chat", { method: "POST", body: { thread_id: state.current, text } });
+      await waitJob(started.job_id, typing, box);
     } catch (e) {
       typing.remove();
       box.appendChild(bubble("Ошибка: " + e.message, "", false));
