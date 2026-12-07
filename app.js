@@ -227,7 +227,6 @@
     }
     renderPeople();
     loadHistory();
-    setInterval(() => { if (state.view === "chat") loadHistory(); }, 7000);
   }
 
   boot();
