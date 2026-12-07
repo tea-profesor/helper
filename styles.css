@@ -57,6 +57,9 @@ main{flex:1;min-height:0;padding:0 12px 12px}
 .composer input:focus,.addrow input:focus{border-color:var(--accent)}
 .composer button,.addrow button{border:0;border-radius:12px;padding:0 16px;color:#fff;font-size:16px;
  background:linear-gradient(135deg,var(--accent),var(--accent2));cursor:pointer}
+.composer #mic{padding:0 12px;background:var(--panel2);border:1px solid var(--line);font-size:17px}
+.composer #mic.recording{background:linear-gradient(135deg,#ff5c7c,#ff9f43);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
 .cards{display:flex;flex-direction:column;gap:12px;padding:4px 2px 20px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
 .card h4{margin:0 0 8px;font-size:15px}
