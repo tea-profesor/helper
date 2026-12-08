@@ -1,1 +1,1 @@
-window.API_BASE = "https://invite-gmbh-senators-permitted.trycloudflare.com";
+window.API_BASE = "https://helper.dmbot.ru";
