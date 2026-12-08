@@ -22,7 +22,13 @@
     <section id="view-chat" class="view active">
       <aside class="people" id="people"></aside>
       <div class="chat">
-        <div class="chat-head"><span id="chat-title">Общий чат</span><span class="dot" id="status"></span></div>
+        <div class="chat-head">
+          <span id="chat-title">Общий чат</span>
+          <span class="head-right">
+            <button type="button" id="model-btn" class="model-btn">🧠 <span id="model-name">модель</span></button>
+            <span class="dot" id="status"></span>
+          </span>
+        </div>
         <div class="messages" id="messages"></div>
         <div id="hint" class="hint"></div>
         <form class="composer" id="composer">
@@ -53,6 +59,28 @@
       </div>
     </section>
   </main>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-card">
+      <div class="sheet-head"><b id="sheet-title">Настройки персонажа</b><button type="button" id="sheet-close">✕</button></div>
+      <div class="sheet-body">
+        <h4>Команды</h4>
+        <div class="cmd-list">
+          <button type="button" data-cmd="model">/model — выбрать модель</button>
+          <button type="button" data-cmd="reset">/reset — модель по умолчанию</button>
+          <button type="button" data-cmd="tasks">/tasks — задачи</button>
+        </div>
+        <h4>Модель</h4>
+        <div id="model-list" class="model-list"></div>
+        <h4>Аватар</h4>
+        <div class="avatar-row">
+          <div id="avatar-now" class="avatar preview">?</div>
+          <label class="file-btn">Выбрать файл<input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp" hidden></label>
+        </div>
+        <div id="sheet-hint" class="hint"></div>
+      </div>
+    </div>
+  </div>
 </div>
 </body>
 </html>
