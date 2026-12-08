@@ -3,7 +3,10 @@
   const API = "https://helper.dmbot.ru";
   const TG = window.Telegram && window.Telegram.WebApp;
 
-  const state = { people: [], current: "all", currentName: "Общий чат", view: "chat", busy: false };
+  const state = {
+    people: [], current: "all", currentName: "Общий чат", view: "chat",
+    busy: false, models: [], defaultModel: null, currentModel: "",
+  };
 
   function initData() {
     return TG && TG.initData ? TG.initData : "";
@@ -64,7 +67,14 @@
       const av = document.createElement("span");
       av.className = "avatar";
       av.style.background = color(p.name);
-      av.textContent = initials(p.name);
+      if (p.avatar) {
+        const img = document.createElement("img");
+        img.src = p.avatar;
+        img.alt = p.name;
+        av.appendChild(img);
+      } else {
+        av.textContent = initials(p.name);
+      }
       const label = document.createElement("span");
       label.textContent = p.name;
       b.append(av, label);
@@ -93,6 +103,10 @@
         box.innerHTML = "";
         for (const m of data.messages || []) {
           box.appendChild(bubble(m.text, state.currentName, m.role === "user", m.model));
+          if (m.model && m.role === "assistant") {
+            state.currentModel = m.model;
+            $("#model-name").textContent = m.model;
+          }
         }
         if (!(data.messages || []).length) box.innerHTML = '<div class="empty">Начни разговор с персонажем.</div>';
       }
@@ -106,6 +120,8 @@
     state.current = threadId;
     state.currentName = name;
     $("#chat-title").textContent = name;
+    $("#model-name").textContent = "модель";
+    state.currentModel = "";
     renderPeople();
     loadHistory(true);
     showView("chat");
@@ -134,6 +150,10 @@
         for (const a of job.answers) box.appendChild(bubble(a.text, a.name, false, a.model));
       } else {
         box.appendChild(bubble(job.text || "(пустой ответ)", target === "all" ? "" : targetName, false, job.model));
+        if (job.model && String(target) === String(state.current)) {
+          state.currentModel = job.model;
+          $("#model-name").textContent = job.model;
+        }
       }
       return;
     }
@@ -288,8 +308,139 @@
     };
   }
 
+  function persona() {
+    return state.people.find((p) => String(p.thread_id) === String(state.current));
+  }
+
+  function renderAvatarPreview() {
+    const p = persona();
+    const box = $("#avatar-now");
+    box.innerHTML = "";
+    if (p && p.avatar) {
+      const img = document.createElement("img");
+      img.src = p.avatar;
+      img.alt = p.name;
+      box.appendChild(img);
+    } else {
+      box.textContent = p ? initials(p.name) : "?";
+    }
+  }
+
+  async function loadModels() {
+    const list = $("#model-list");
+    list.textContent = "Загружаю…";
+    try {
+      const data = await api("/api/models");
+      state.models = data.items || [];
+      state.defaultModel = data.default || null;
+      renderModels();
+    } catch (e) {
+      list.textContent = "Ошибка: " + e.message;
+    }
+  }
+
+  function renderModels() {
+    const list = $("#model-list");
+    list.innerHTML = "";
+    if (state.current === "all") {
+      list.textContent = "Выбери персонажа";
+      return;
+    }
+    for (const m of state.models) {
+      const b = document.createElement("button");
+      b.textContent = m.id + (m.providerID ? " · " + m.providerID : "");
+      if (m.id === state.currentModel) b.classList.add("active");
+      b.onclick = () => applyModel(m);
+      list.appendChild(b);
+    }
+    if (!state.models.length) list.textContent = "Моделей нет";
+  }
+
+  async function applyModel(model) {
+    if (state.current === "all") {
+      $("#sheet-hint").textContent = "Выбери персонажа";
+      return;
+    }
+    try {
+      await api("/api/model", {
+        method: "POST",
+        body: { thread_id: state.current, id: model.id, providerID: model.providerID },
+      });
+      state.currentModel = model.id;
+      $("#model-name").textContent = model.id;
+      $("#sheet-hint").textContent = "Модель сменена: " + model.id;
+      renderModels();
+    } catch (e) {
+      $("#sheet-hint").textContent = "Ошибка: " + e.message;
+    }
+  }
+
+  async function openSheet() {
+    $("#sheet").hidden = false;
+    $("#sheet-title").textContent = state.current === "all" ? "Настройки" : state.currentName;
+    $("#sheet-hint").textContent = "";
+    renderAvatarPreview();
+    await loadModels();
+  }
+
+  function closeSheet() {
+    $("#sheet").hidden = true;
+  }
+
+  function setupSheet() {
+    const btn = $("#model-btn");
+    let timer = null;
+    let long = false;
+    btn.addEventListener("pointerdown", () => {
+      long = false;
+      timer = setTimeout(() => { long = true; openSheet(); }, 600);
+    });
+    const stop = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    btn.addEventListener("pointerup", stop);
+    btn.addEventListener("pointercancel", stop);
+    btn.addEventListener("click", () => { stop(); if (!long) openSheet(); long = false; });
+    $("#sheet-close").onclick = closeSheet;
+    $("#sheet").addEventListener("click", (e) => { if (e.target === $("#sheet")) closeSheet(); });
+    document.querySelectorAll("[data-cmd]").forEach((b) => {
+      b.onclick = () => {
+        const cmd = b.dataset.cmd;
+        if (cmd === "model") {
+          $("#model-list").scrollIntoView({ behavior: "smooth" });
+        } else if (cmd === "reset") {
+          if (state.defaultModel) applyModel(state.defaultModel);
+          else $("#sheet-hint").textContent = "Нет модели по умолчанию";
+        } else if (cmd === "tasks") {
+          closeSheet();
+          showView("tasks");
+        }
+      };
+    });
+    $("#avatar-file").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (state.current === "all") {
+        $("#sheet-hint").textContent = "Выбери персонажа";
+        return;
+      }
+      const form = new FormData();
+      form.append("thread_id", String(state.current));
+      form.append("avatar", file);
+      try {
+        const res = await api("/api/avatar", { method: "POST", body: form });
+        const p = persona();
+        if (p) p.avatar = res.avatar;
+        renderPeople();
+        renderAvatarPreview();
+        $("#sheet-hint").textContent = "Аватар сохранён";
+      } catch (err) {
+        $("#sheet-hint").textContent = "Ошибка: " + err.message;
+      }
+    };
+  }
+
   async function boot() {
     setupMic();
+    setupSheet();
     if (TG) {
       TG.ready();
       TG.expand();
