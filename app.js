@@ -34,13 +34,14 @@
     return `linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h + 55) % 360} 70% 42%))`;
   }
 
-  function bubble(text, who, mine) {
+  function bubble(text, who, mine, model) {
     const div = document.createElement("div");
     div.className = "msg " + (mine ? "user" : "ai");
-    if (who && !mine) {
+    const label = [who, model].filter(Boolean).join(" · ");
+    if (label && !mine) {
       const tag = document.createElement("span");
       tag.className = "who-tag";
-      tag.textContent = who;
+      tag.textContent = label;
       div.appendChild(tag);
     }
     const body = document.createElement("span");
@@ -82,7 +83,7 @@
         let total = 0;
         for (const t of data.threads || []) {
           for (const m of t.messages.slice(-2)) {
-            box.appendChild(bubble(m.text, t.name, m.role === "user"));
+            box.appendChild(bubble(m.text, t.name, m.role === "user", m.model));
             total++;
           }
         }
@@ -90,7 +91,9 @@
       } else {
         const data = await api("/api/chat?thread_id=" + state.current);
         box.innerHTML = "";
-        for (const m of data.messages || []) box.appendChild(bubble(m.text, "", m.role === "user"));
+        for (const m of data.messages || []) {
+          box.appendChild(bubble(m.text, state.currentName, m.role === "user", m.model));
+        }
         if (!(data.messages || []).length) box.innerHTML = '<div class="empty">Начни разговор с персонажем.</div>';
       }
       box.scrollTop = keepTop;
@@ -128,9 +131,9 @@
         return;
       }
       if (job.answers) {
-        for (const a of job.answers) box.appendChild(bubble(a.text, a.name, false));
+        for (const a of job.answers) box.appendChild(bubble(a.text, a.name, false, a.model));
       } else {
-        box.appendChild(bubble(job.text || "(пустой ответ)", target === "all" ? "" : targetName, false));
+        box.appendChild(bubble(job.text || "(пустой ответ)", target === "all" ? "" : targetName, false, job.model));
       }
       return;
     }
@@ -150,7 +153,7 @@
     box.appendChild(bubble(text, "", true));
     const typing = document.createElement("div");
     typing.className = "typing";
-    typing.textContent = "персонаж думает…";
+    typing.textContent = "модель думает…";
     box.appendChild(typing);
     try {
       const started = await api("/api/chat", { method: "POST", body: { thread_id: target, text } });
