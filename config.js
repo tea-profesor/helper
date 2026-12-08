@@ -1,1 +1,1 @@
-window.API_BASE = "https://drilling-develops-andrews-peripheral.trycloudflare.com";
+window.API_BASE = "https://invite-gmbh-senators-permitted.trycloudflare.com";
