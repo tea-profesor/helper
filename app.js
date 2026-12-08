@@ -1,6 +1,6 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const API = (window.API_BASE || "").replace(/\/$/, "");
+  const API = "https://helper.dmbot.ru";
   const TG = window.Telegram && window.Telegram.WebApp;
 
   const state = { people: [], current: "all", currentName: "Общий чат", view: "chat", busy: false };
