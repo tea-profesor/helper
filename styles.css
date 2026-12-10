@@ -38,7 +38,8 @@ main{flex:1;min-height:0;padding:0 12px 12px}
 .chat{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);
  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .chat-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
- border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+ border-bottom:1px solid var(--line);font-weight:600;font-size:14px;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
 .dot.busy{background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 1s infinite}
 .messages{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:10px}
