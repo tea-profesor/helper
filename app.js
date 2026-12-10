@@ -410,7 +410,28 @@
       if (!long) openSheet();
     }, { passive: false });
     btn.addEventListener("touchcancel", clear);
-    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+    btn.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      openSheet();
+    });
+
+    // Долгий тап по всей шапке чата тоже открывает настройки.
+    const head = document.querySelector(".chat-head");
+    let headTimer = null;
+    head.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      openSheet();
+    });
+    head.addEventListener("touchstart", () => {
+      clear();
+      headTimer = setTimeout(openSheet, 500);
+    }, { passive: true });
+    head.addEventListener("touchend", () => {
+      if (headTimer) { clearTimeout(headTimer); headTimer = null; }
+    });
+    head.addEventListener("touchcancel", () => {
+      if (headTimer) { clearTimeout(headTimer); headTimer = null; }
+    });
 
     // Для мыши/десктопа оставляем pointer-события.
     btn.addEventListener("pointerdown", begin);
