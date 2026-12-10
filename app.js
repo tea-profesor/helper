@@ -391,14 +391,35 @@
     const btn = $("#model-btn");
     let timer = null;
     let long = false;
-    btn.addEventListener("pointerdown", () => {
+    const clear = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    const begin = () => {
       long = false;
-      timer = setTimeout(() => { long = true; openSheet(); }, 600);
+      clear();
+      timer = setTimeout(() => { long = true; openSheet(); }, 500);
+    };
+
+    // На Android WebView долгий тап часто обрывает pointer-события,
+    // поэтому используем touch-события и подавляем контекстное меню.
+    btn.addEventListener("touchstart", (e) => {
+      if (e.cancelable) e.preventDefault();
+      begin();
+    }, { passive: false });
+    btn.addEventListener("touchend", (e) => {
+      if (e.cancelable) e.preventDefault();
+      clear();
+      if (!long) openSheet();
+    }, { passive: false });
+    btn.addEventListener("touchcancel", clear);
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    // Для мыши/десктопа оставляем pointer-события.
+    btn.addEventListener("pointerdown", begin);
+    btn.addEventListener("pointerup", clear);
+    btn.addEventListener("pointercancel", clear);
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (!("ontouchstart" in window)) openSheet();
     });
-    const stop = () => { if (timer) { clearTimeout(timer); timer = null; } };
-    btn.addEventListener("pointerup", stop);
-    btn.addEventListener("pointercancel", stop);
-    btn.addEventListener("click", () => { stop(); if (!long) openSheet(); long = false; });
     $("#sheet-close").onclick = closeSheet;
     $("#sheet").addEventListener("click", (e) => { if (e.target === $("#sheet")) closeSheet(); });
     document.querySelectorAll("[data-cmd]").forEach((b) => {
